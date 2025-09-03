@@ -1,0 +1,29 @@
+name: MCTrackerCompass
+version: 1.0-SNAPSHOT
+main: dev.chris.mctrackercompass.App
+api-version: 1.20
+author: Chris
+description: A custom compass that tracks players across all dimensions
+website: https://github.com/yourusername/MCTrackerCompass
+
+commands:
+  track:
+    description: Track a player with a compass
+    usage: /track <player>
+  untrack:
+    description: Stop tracking players
+    usage: /untrack
+  trackinfo:
+    description: Show current tracking info
+    usage: /trackinfo
+
+permissions:
+  mctrackercompass.track:
+    description: Allows player to track other players (one at a time)
+    default: true # Changed this to allow everyone
+  mctrackercompass.untrack:
+    description: Allows player to stop tracking
+    default: true
+  mctrackercompass.trackinfo:
+    description: Allows player to view tracking information
+    default: true
