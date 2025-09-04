@@ -88,7 +88,7 @@ public class App extends JavaPlugin implements Listener {
     }
 
     private boolean handleTrackInfoCommand(Player player) {
-        Player target = trackerCompass.getTargetPlayer(player);
+        Player target = trackerCompass.getTargetPlayer();
         if (target == null) {
             player.sendMessage("§eYou are not tracking anyone. Use §f/track <player>§e to start tracking.");
         } else {
