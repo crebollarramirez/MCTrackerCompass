@@ -111,7 +111,7 @@ A Minecraft Spigot plugin that provides a custom compass for tracking players ac
 1. Clone the repository:
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/crebollarramirez/MCTrackerCompass
    ```
 
 2. Navigate to the project directory:
