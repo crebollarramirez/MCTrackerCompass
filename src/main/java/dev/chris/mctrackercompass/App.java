@@ -9,12 +9,26 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * MCTrackerCompass Plugin Main Class
+ * Main class for the MCTrackerCompass plugin.
+ * <p>
+ * This class serves as the entry point for the plugin, handling initialization,
+ * command registration, and event registration.
+ * </p>
  */
 public class App extends JavaPlugin implements Listener {
 
+    /**
+     * Instance of the PlayerTrackerCompass class, responsible for tracking logic.
+     */
     private PlayerTrackerCompass trackerCompass;
 
+    /**
+     * Called when the plugin is enabled.
+     * <p>
+     * This method initializes the tracker compass and registers events and
+     * commands.
+     * </p>
+     */
     @Override
     public void onEnable() {
         getLogger().info("MCTrackerCompass plugin has been enabled!");
@@ -27,11 +41,27 @@ public class App extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(trackerCompass, this);
     }
 
+    /**
+     * Called when the plugin is disabled.
+     * <p>
+     * This method is used to perform any necessary cleanup when the plugin is
+     * disabled.
+     * </p>
+     */
     @Override
     public void onDisable() {
         getLogger().info("MCTrackerCompass plugin has been disabled!");
     }
 
+    /**
+     * Handles commands issued to the plugin.
+     *
+     * @param sender  The source of the command.
+     * @param command The command that was issued.
+     * @param label   The alias of the command used.
+     * @param args    The arguments passed with the command.
+     * @return True if the command was handled successfully, false otherwise.
+     */
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
@@ -53,6 +83,17 @@ public class App extends JavaPlugin implements Listener {
         }
     }
 
+    /**
+     * Handles the /track command.
+     * <p>
+     * This command allows a player to start tracking another player using a tracker
+     * compass.
+     * </p>
+     *
+     * @param player The player issuing the command.
+     * @param args   The arguments passed with the command.
+     * @return True if the command was handled successfully, false otherwise.
+     */
     private boolean handleTrackCommand(Player player, String[] args) {
         if (args.length == 0) {
             player.sendMessage("§cUsage: /track <player>");
@@ -81,12 +122,30 @@ public class App extends JavaPlugin implements Listener {
         return true;
     }
 
+    /**
+     * Handles the /untrack command.
+     * <p>
+     * This command allows a player to stop tracking any player.
+     * </p>
+     *
+     * @param player The player issuing the command.
+     * @return True if the command was handled successfully, false otherwise.
+     */
     private boolean handleUntrackCommand(Player player) {
         trackerCompass.removeTracker(player);
         player.sendMessage("§eYou are no longer tracking any player.");
         return true;
     }
 
+    /**
+     * Handles the /trackinfo command.
+     * <p>
+     * This command provides information about the player currently being tracked.
+     * </p>
+     *
+     * @param player The player issuing the command.
+     * @return True if the command was handled successfully, false otherwise.
+     */
     private boolean handleTrackInfoCommand(Player player) {
         Player target = trackerCompass.getTargetPlayer();
         if (target == null) {

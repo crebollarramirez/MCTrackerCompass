@@ -20,30 +20,65 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Listener class for the MCTrackerCompass plugin.
+ * Handles player tracking, portal location storage, and compass updates.
+ */
 public class PlayerTrackerCompass implements Listener {
-    private final JavaPlugin plugin;
-    private final NamespacedKey KEY;
-    // single target that all hunters track
-    private UUID globalTarget = null;
-    // track portal locations for cross-dimensional tracking
-    private final Map<UUID, Location> lastPortalLocations = new HashMap<>();
 
+    /**
+     * Reference to the main plugin instance.
+     */
+    private final JavaPlugin plugin;
+
+    /**
+     * Namespaced key used to identify tracker compasses.
+     */
+    private final NamespacedKey KEY;
+
+    /**
+     * UUID of the single target that all hunters track.
+     */
+    private UUID globalTarget = null;
+
+    /**
+     * Map storing portal locations for each player, organized by dimension.
+     * Key: Player UUID
+     * Value: Map of dimension name to portal location
+     */
+    private final Map<UUID, Map<String, Location>> playerPortalsByDimension = new HashMap<>();
+
+    /**
+     * Constructor for the PlayerTrackerCompass class.
+     *
+     * @param plugin The main plugin instance.
+     */
     public PlayerTrackerCompass(JavaPlugin plugin) {
         this.plugin = plugin;
         this.KEY = new NamespacedKey(plugin, "is_tracker_compass");
     }
 
-    // === API used by App.java ===
+    /**
+     * Gets the current target player being tracked.
+     *
+     * @return The Player object of the target, or null if no target is set.
+     */
     public Player getTargetPlayer() {
         return globalTarget == null ? null : Bukkit.getPlayer(globalTarget);
     }
 
+    /**
+     * Creates a tracker compass for the given hunter to track the specified target.
+     *
+     * @param hunter The player who will use the tracker compass.
+     * @param target The player to be tracked.
+     * @return The ItemStack representing the tracker compass.
+     */
     public ItemStack createTrackerCompass(Player hunter, Player target) {
         globalTarget = target.getUniqueId();
         ItemStack comp = new ItemStack(Material.COMPASS);
         CompassMeta meta = (CompassMeta) comp.getItemMeta();
         meta.setDisplayName("§6Player Tracker Compass");
-        // set compass to immediately point to the target's current location
         meta.setLodestone(target.getLocation());
         meta.setLodestoneTracked(false);
         meta.getPersistentDataContainer().set(KEY, PersistentDataType.BYTE, (byte) 1);
@@ -51,23 +86,58 @@ public class PlayerTrackerCompass implements Listener {
         return comp;
     }
 
+    /**
+     * Removes the tracker for the given hunter.
+     *
+     * @param hunter The player whose tracker should be removed.
+     */
     public void removeTracker(Player hunter) {
         globalTarget = null;
     }
 
-    // === Portal tracking ===
+    /**
+     * Event handler for when a player uses a portal.
+     * Stores the portal location by the dimension it originated from.
+     *
+     * @param event The PlayerPortalEvent triggered when a player uses a portal.
+     */
     @EventHandler
-    private void onPlayerPortal(PlayerPortalEvent event) {
+    public void onPlayerPortal(PlayerPortalEvent event) {
         Player player = event.getPlayer();
-        Location portalLocation = event.getFrom(); // Location where the player entered the portal
-        lastPortalLocations.put(player.getUniqueId(), portalLocation);
+        Location fromLocation = event.getFrom();
+        String fromDimension = fromLocation.getWorld().getEnvironment().name();
+
+        playerPortalsByDimension
+                .computeIfAbsent(player.getUniqueId(), k -> new HashMap<>())
+                .put(fromDimension, fromLocation);
     }
 
-    private Location getLastPortalLocation(Player player) {
-        return lastPortalLocations.get(player.getUniqueId());
+    /**
+     * Retrieves the last known portal location for the target player from the
+     * hunter's dimension.
+     *
+     * @param target The player being tracked.
+     * @param hunter The player doing the tracking.
+     * @return The Location of the portal, or null if no portal is found.
+     */
+    private Location getLastPortalLocation(Player target, Player hunter) {
+        String hunterDimension = hunter.getWorld().getEnvironment().name();
+        Map<String, Location> targetPortals = playerPortalsByDimension.get(target.getUniqueId());
+
+        if (targetPortals == null)
+            return null;
+
+        // Return the portal location that originated from the hunter's current
+        // dimension
+        return targetPortals.get(hunterDimension);
     }
 
-    // === Right-click to update ===
+    /**
+     * Event handler for when a player right-clicks with an item.
+     * Updates the tracker compass to point to the target or their portal.
+     *
+     * @param e The PlayerInteractEvent triggered when a player interacts.
+     */
     @EventHandler
     public void onRightClick(PlayerInteractEvent e) {
         // avoid off-hand double firing
@@ -100,15 +170,22 @@ public class PlayerTrackerCompass implements Listener {
             updateCompass(item, target.getLocation(), hunter);
         } else {
             // Different dimensions: point to the portal
-            Location portalLocation = getLastPortalLocation(target);
+            Location portalLocation = getLastPortalLocation(target, hunter);
             if (portalLocation == null) {
-                hunter.sendMessage("§eTarget's portal location is unknown.");
+                hunter.sendMessage("§eTarget hasn't used a portal from your dimension yet.");
                 return;
             }
             updateCompass(item, portalLocation, hunter);
         }
     }
 
+    /**
+     * Updates the tracker compass to point to the specified location.
+     *
+     * @param item     The tracker compass item.
+     * @param location The location to point the compass to.
+     * @param hunter   The player using the tracker compass.
+     */
     private void updateCompass(ItemStack item, Location location, Player hunter) {
         CompassMeta meta = (CompassMeta) item.getItemMeta();
         meta.setLodestone(location);
@@ -122,6 +199,7 @@ public class PlayerTrackerCompass implements Listener {
         int distance = (int) Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
         hunter.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
                 net.md_5.bungee.api.chat.TextComponent
-                        .fromLegacyText("§e" + Bukkit.getPlayer(globalTarget).getDisplayName() + " is " + distance + "m away"));
+                        .fromLegacyText(
+                                "§e" + Bukkit.getPlayer(globalTarget).getDisplayName() + " is " + distance + "m away"));
     }
 }
